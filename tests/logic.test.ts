@@ -153,3 +153,19 @@ describe('backup validation', () => {
     expect(validateAppData({ hello: 1 }).ok).toBe(false);
   });
 });
+
+import { shortMonthNote } from '../src/screens/Borrowers';
+describe('due day edge cases', () => {
+  it('every due day 1–31 produces a real date in every month', () => {
+    for (let day = 1; day <= 31; day++) for (const y of [2026, 2027, 2028]) for (let m = 1; m <= 12; m++) expect(isValidISODate(dueDateIn(y, m, day))).toBe(true);
+  });
+  it('clips correctly', () => {
+    expect(dueDateIn(2027, 4, 31)).toBe('2027-04-30');
+    expect(dueDateIn(2027, 2, 29)).toBe('2027-02-28');
+    expect(dueDateIn(2028, 2, 31)).toBe('2028-02-29');
+    expect(dueDateIn(2027, 3, 31)).toBe('2027-03-31');
+    const cs = cyclesFor(B({ startDate: '2027-01-31', dueDay: 31 }), [], '2027-06-01');
+    expect(cs.map((c) => c.dueDate)).toEqual(['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30', '2027-07-31']);
+    expect(shortMonthNote(30)).toContain('29th in a leap year');
+  });
+});

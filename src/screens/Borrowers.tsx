@@ -115,7 +115,7 @@ export function BorrowerDetail({ id }: { id: string }) {
           <div><div class="k">Principal</div><div class="v num">{formatINR(b.closedOn ? t.principal : s.principal)}</div></div>
           <div><div class="k">Monthly interest</div><div class="v num">{formatINR(t.monthlyInterest)}</div></div>
           <div><div class="k">Rate</div><div class="v num">₹{rateFromInterest(t.principal, t.monthlyInterest)} <span class="small">per ₹100</span></div></div>
-          <div><div class="k">Due every month</div><div class="v">{ordinal(b.dueDay)}</div></div>
+          <div><div class="k">Due every month</div><div class="v">{ordinal(b.dueDay)}</div>{b.dueDay > 28 && <div class="small">Last day in shorter months</div>}</div>
           <div><div class="k">Lent on</div><div class="v" style={{ fontSize: 16 }}>{fmtDate(b.startDate)}</div></div>
           <div><div class="k">Interest received</div><div class="v num" style={{ color: 'var(--accent)' }}>{formatINR(s.interestReceived)}</div></div>
         </div>
@@ -315,9 +315,16 @@ export function BorrowerForm({ id }: { id?: string }) {
           <input class={'input' + (E('start') ? ' err' : '')} type="date" value={start} max={today()} onInput={(e) => setStart(e.currentTarget.value)} />
         </Field>
         <Field label="Due day each month" error={E('dueDay')}>
-          <input class={'input num' + (E('dueDay') ? ' err' : '')} inputMode="numeric" maxLength={2} value={dueDay} placeholder={autoDueDay || '25'} onInput={(e) => { const v = e.currentTarget.value.replace(/\D/g, ''); setDueDay(v); e.currentTarget.value = v; }} />
+          <select class={'input num' + (E('dueDay') ? ' err' : '')} value={effDueDay} onChange={(e) => setDueDay(e.currentTarget.value)}>
+            {Array.from({ length: 31 }, (_, i) => String(i + 1)).map((d) => <option value={d}>{ordinal(Number(d))}</option>)}
+          </select>
         </Field>
       </div>
+      {Number(effDueDay) > 28 && (
+        <div class="calc" style={{ background: 'rgba(106,168,255,0.08)', borderColor: 'rgba(106,168,255,0.35)', color: '#cfe0ff' }}>
+          {shortMonthNote(Number(effDueDay))}
+        </div>
+      )}
       {singleTerm && preview && (
         <div class="calc">
           <b class="num">{formatINR(preview.interest)}</b> every month on the {ordinal(Number(effDueDay))}. First interest due on <b>{fmtDate(preview.first)}</b>.
@@ -482,4 +489,11 @@ export function CloseSheet({ id }: { id: string }) {
       <div class="btns"><button class="btn primary" onClick={save}>Close loan</button></div>
     </Sheet>
   );
+}
+
+/** Plain-language rule for due days that some months don't have. */
+export function shortMonthNote(day: number): string {
+  if (day === 31) return 'Months with 30 days are due on the 30th. February is due on the 28th (29th in a leap year).';
+  if (day === 30) return 'February is due on the 28th (29th in a leap year). Every other month is due on the 30th.';
+  return 'February is due on the 28th, except in leap years when it is due on the 29th.';
 }
